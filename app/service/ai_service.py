@@ -6,6 +6,7 @@ from fastapi import BackgroundTasks
 from app.db.database import SessionLocal
 from app.db.models import StreetPhoto, SegmentationResult, PerceptionPrediction, VideoOutputSegmentation, Project
 from app.db.enums import ProcessingStatus
+from typing import Optional
 
 async def process_photo_with_ai_task(photo_id: UUID, file_path: str, project_id: Optional[UUID] = None, street_name: Optional[str] = None):
     """
