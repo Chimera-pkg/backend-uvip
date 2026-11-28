@@ -41,6 +41,7 @@ class PerceptionPredictionResponse(BaseModel):
     r2_reference: Optional[float]
     created_at: datetime
     llm_generate_response: Optional[dict] = None
+    llm_infographic_response: Optional[dict] = None
 
     class Config:
         from_attributes = True

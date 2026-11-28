@@ -211,6 +211,7 @@ CREATE TABLE perception_predictions (
     inference_time_ms INTEGER,
     r2_reference DECIMAL(4, 3),
     llm_generate_response JSON,
+    llm_infographic_response JSON,
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 

@@ -172,6 +172,7 @@ class PerceptionPrediction(Base):
     inference_time_ms = Column(Integer)
     r2_reference = Column(Numeric(4, 3))
     llm_generate_response = Column(JSON, nullable=True)
+    llm_infographic_response = Column(JSON, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
 class ShapValue(Base):

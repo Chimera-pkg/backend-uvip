@@ -141,7 +141,7 @@ async def upload_street_photo(
     db.refresh(photo)
 
     # Lempar eksekusi pemanggilan API AI ke background thread
-    background_tasks.add_task(process_photo_with_ai_task, photo.id, relative_file_path)
+    background_tasks.add_task(process_photo_with_ai_task, photo.id, relative_file_path, project_id, street_name)
 
     return photo
 
@@ -245,7 +245,7 @@ async def upload_multiple_street_photos(
         db.refresh(photo)
 
         # Daftarkan background task AI secara independen
-        background_tasks.add_task(process_photo_with_ai_task, photo.id, relative_file_path)
+        background_tasks.add_task(process_photo_with_ai_task, photo.id, relative_file_path, project_id, meta.get("street_name"))
         uploaded_photos.append(photo)
 
     return uploaded_photos

@@ -4,10 +4,10 @@ import os
 from uuid import UUID
 from fastapi import BackgroundTasks
 from app.db.database import SessionLocal
-from app.db.models import StreetPhoto, SegmentationResult, PerceptionPrediction, VideoOutputSegmentation
+from app.db.models import StreetPhoto, SegmentationResult, PerceptionPrediction, VideoOutputSegmentation, Project
 from app.db.enums import ProcessingStatus
 
-async def process_photo_with_ai_task(photo_id: UUID, file_path: str):
+async def process_photo_with_ai_task(photo_id: UUID, file_path: str, project_id: Optional[UUID] = None, street_name: Optional[str] = None):
     """
     Fungsi worker yang berjalan di background untuk memanggil API AI
     dan menyimpan hasilnya ke database.
@@ -137,7 +137,75 @@ async def process_photo_with_ai_task(photo_id: UUID, file_path: str):
         except Exception as gen_err:
             print(f"Warning: Gagal mengambil LLM generate: {str(gen_err)}")
 
-        # 7. Update Status Foto Selesai
+        # 7. Tambahan Hit API BARU: /llm/infographic (bergantung pada hasil /llm/generate)
+        try:
+            gen_data = prediction.llm_generate_response or {}
+
+            generated_urls = gen_data.get("generated_image_urls")
+            generated_path = (
+                gen_data.get("generated_image_url")
+                or (generated_urls[0] if isinstance(generated_urls, list) and generated_urls else "")
+            )
+
+            photo_path = (
+                gen_data.get("raw_image_url")
+                or gen_data.get("photo_path")
+                or segmentation.original_image_url
+                or ""
+            )
+
+            # Parse street_name berdasarkan koma terakhir -> location & city
+            raw_street = (street_name or photo.street_name or "").strip()
+            if "," in raw_street:
+                location_part, city_part = raw_street.rsplit(",", 1)
+                location_val = location_part.strip()
+                city_val = city_part.strip()
+            else:
+                location_val = raw_street
+                city_val = ""
+
+            # Ambil nama project berdasarkan project_id
+            target_project_id = project_id or photo.project_id
+            project_name_val = ""
+            if target_project_id:
+                project = db.query(Project).filter(Project.id == target_project_id).first()
+                if project and project.name:
+                    project_name_val = project.name
+
+            # Gunakan original_filename untuk label user (ganti ke str(photo_id) jika server AI pakai buat lookup)
+            display_photo_id = photo.original_filename or str(photo_id)
+
+            if generated_path and photo_path:
+                llm_infographic_url = "https://auctions-chemicals-latitude-typing.trycloudflare.com/llm/infographic"
+                infographic_payload = {
+                    "photo_id": display_photo_id,
+                    "city": city_val,
+                    "project_name": project_name_val,
+                    "photo_path": photo_path,
+                    "heritage_status": "",
+                    "generated_path": generated_path,
+                    "location": location_val,
+                    "urban_character": "",
+                }
+
+                # Timeout 120 detik karena proses LLM + render infografis bisa makan ~50 detik
+                async with httpx.AsyncClient(timeout=120.0) as client:
+                    infographic_response = await client.post(
+                        llm_infographic_url,
+                        data=infographic_payload,
+                    )
+
+                    if infographic_response.status_code == 200:
+                        prediction.llm_infographic_response = infographic_response.json()
+                        db.commit()
+                    else:
+                        print(f"Warning: /llm/infographic HTTP {infographic_response.status_code}: {infographic_response.text}")
+            else:
+                print("Warning: Skip /llm/infographic karena generated_path atau photo_path kosong.")
+        except Exception as info_err:
+            print(f"Warning: Gagal mengambil LLM infographic: {str(info_err)}")
+
+        # 8. Update Status Foto Selesai
         photo.privacy_masked = True if result.get("privacy_masked_url") else False
         photo.processing_status = ProcessingStatus.COMPLETED
         db.commit()
