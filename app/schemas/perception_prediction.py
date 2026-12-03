@@ -2,6 +2,7 @@ from pydantic import BaseModel
 from typing import Optional
 from uuid import UUID
 from datetime import datetime
+from app.schemas.generated_image_feedback import FeedbackSummaryResponse
 
 class PerceptionPredictionCreate(BaseModel):
     photo_id: UUID
@@ -41,6 +42,7 @@ class PerceptionPredictionResponse(BaseModel):
     r2_reference: Optional[float]
     created_at: datetime
     llm_generate_response: Optional[dict] = None
+    llm_generate_feedback: Optional[FeedbackSummaryResponse] = None
     llm_infographic_response: Optional[dict] = None
 
     class Config:

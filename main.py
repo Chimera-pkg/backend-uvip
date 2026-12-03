@@ -7,7 +7,7 @@ from app.routers import (
     projects, street_photos, street_videos, segmentation_results, perception_predictions,
     shap_values, simulation_sessions, simulation_results,
     policy_recommendations, offline_sync_queues, batch_upload_jobs,
-    model_registries, video_output_segmentations
+    model_registries, video_output_segmentations, generated_image_feedbacks
 )
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -73,6 +73,7 @@ app.include_router(offline_sync_queues.router)
 app.include_router(batch_upload_jobs.router)
 app.include_router(model_registries.router)
 app.include_router(video_output_segmentations.router)
+app.include_router(generated_image_feedbacks.router)
 
 @app.get("/")
 def root():

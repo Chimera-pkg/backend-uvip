@@ -382,3 +382,19 @@ CREATE TABLE video_output_segmentations (
 -- Opsional: Index jika sering melakukan query berdasarkan URL atau waktu pembuatan
 CREATE INDEX idx_video_url ON video_output_segmentations(video_url);
 CREATE INDEX idx_video_created_at ON video_output_segmentations(created_at);
+
+CREATE TABLE generated_image_feedbacks (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    prediction_id UUID NOT NULL REFERENCES perception_predictions(id) ON DELETE CASCADE,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    reaction VARCHAR(10) NOT NULL CHECK (reaction IN ('like', 'dislike')),
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW(),
+    CONSTRAINT uq_generated_feedback_pred_user UNIQUE (prediction_id, user_id)
+);
+
+CREATE INDEX idx_generated_feedback_prediction ON generated_image_feedbacks (prediction_id);
+CREATE TRIGGER update_generated_image_feedbacks_updated_at
+BEFORE UPDATE ON generated_image_feedbacks
+FOR EACH ROW
+EXECUTE FUNCTION update_updated_at_column();

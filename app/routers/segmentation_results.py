@@ -9,6 +9,7 @@ from app.db.models import SegmentationResult, User, StreetPhoto, PerceptionPredi
 from app.schemas.segmentation_result import SegmentationResultCreate, SegmentationResultResponse, SegmentationResultUpdate, SegmentationResultWithPredictionResponse
 from app.routers.auth import get_current_user
 from app.db.enums import ProcessingStatus
+from app.routers.generated_image_feedbacks import get_feedback_summary
 
 # background task
 from fastapi import BackgroundTasks
@@ -214,6 +215,13 @@ def get_segmentation_by_photo(
     prediction = db.query(PerceptionPrediction).filter(
         PerceptionPrediction.photo_id == photo_id
     ).first()
+
+    if prediction:
+        prediction.llm_generate_feedback = get_feedback_summary(
+            db=db,
+            prediction_id=prediction.id,
+            user_id=current_user.id,
+        )
     
     project = db.query(Project).filter(
         Project.id == photo.project_id
