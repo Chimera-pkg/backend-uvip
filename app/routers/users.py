@@ -162,62 +162,167 @@ def activate_user(
     
     return target_user
 
+# @router.patch("/me", response_model=UserResponse)
+# def update_my_profile(
+#     data: UserUpdate, 
+#     db: Session = Depends(get_db), 
+#     current_user: User = Depends(get_current_user)
+# ):
+#     """
+#     Endpoint untuk user yang sedang login memperbarui datanya sendiri (username, email, name, dll).
+#     """
+#     update_data = data.model_dump(exclude_unset=True)
+
+#     # Validasi unik email jika email ingin diubah
+#     if "email" in update_data and update_data["email"] != current_user.email:
+#         existing_email = db.query(User).filter(User.email == update_data["email"]).first()
+#         if existing_email:
+#             raise HTTPException(status_code=400, detail="Email sudah terdaftar oleh pengguna lain.")
+
+#     # Validasi unik name jika name ingin diubah
+#     # if "name" in update_data and update_data["name"] != current_user.name:
+#     #     existing_name = db.query(User).filter(User.name == update_data["name"]).first()
+#     #     if existing_name:
+#     #         raise HTTPException(status_code=400, detail="name sudah digunakan oleh pengguna lain.")
+
+#     # Terapkan perubahan secara dinamis
+#     for key, val in update_data.items():
+#         setattr(current_user, key, val)
+
+#     db.commit()
+#     db.refresh(current_user)
+#     return current_user
+
+
+# @router.patch("/me/password", status_code=status.HTTP_200_OK)
+# def change_password(
+#     payload: ChangePassword,
+#     db: Session = Depends(get_db),
+#     current_user: User = Depends(get_current_user)
+# ):
+#     """
+#     Endpoint khusus untuk mengganti password user dengan memverifikasi password lama.
+#     """
+#     # 1. Gunakan current_user.password_hash (sesuai model User di auth.py)
+#     if not verify_password(payload.old_password, current_user.password_hash):
+#         raise HTTPException(
+#             status_code=status.HTTP_400_BAD_REQUEST,
+#             detail="Password lama salah."
+#         )
+
+#     # 2. Gunakan fungsi hash_password() dan simpan ke kolom password_hash
+#     current_user.password_hash = hash_password(payload.new_password)
+    
+#     db.commit()
+
+#     return {
+#         "status": "success",
+#         "message": "Password berhasil diubah"
+#     }
+def _resolve_target_user(
+    db: Session,
+    current_user: User,
+    user_id: Optional[UUID] = None,
+) -> tuple[User, bool]:
+    """
+    Mengembalikan (target_user, is_admin_updating_other).
+    - Jika user_id kosong atau sama dengan current_user.id -> kondisi existing.
+    - Jika user_id berbeda -> wajib role admin.
+    """
+    if user_id is None or user_id == current_user.id:
+        return current_user, False
+
+    # Aman dipakai baik jika current_user.role bertipe Enum maupun String
+    role_val = (
+        current_user.role.value
+        if hasattr(current_user.role, "value")
+        else str(current_user.role or "")
+    )
+    if role_val.lower() != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Hanya admin yang dapat mengubah data pengguna lain.",
+        )
+
+    target_user = db.query(User).filter(User.id == user_id).first()
+    if not target_user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"User dengan ID '{user_id}' tidak ditemukan.",
+        )
+
+    return target_user, True
+
+
 @router.patch("/me", response_model=UserResponse)
 def update_my_profile(
-    data: UserUpdate, 
-    db: Session = Depends(get_db), 
-    current_user: User = Depends(get_current_user)
+    data: UserUpdate,
+    user_id: Optional[UUID] = None,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     """
-    Endpoint untuk user yang sedang login memperbarui datanya sendiri (username, email, name, dll).
+    Memperbarui profil sendiri, atau profil user lain jika admin mengirimkan query param user_id.
     """
+    target_user, is_admin_override = _resolve_target_user(db, current_user, user_id)
     update_data = data.model_dump(exclude_unset=True)
 
-    # Validasi unik email jika email ingin diubah
-    if "email" in update_data and update_data["email"] != current_user.email:
+    # Pengaman: jika schema UserUpdate punya field 'role', cegah non-admin menaikkan role sendiri
+    if "role" in update_data and not is_admin_override:
+        role_val = (
+            current_user.role.value
+            if hasattr(current_user.role, "value")
+            else str(current_user.role or "")
+        )
+        if role_val.lower() != "admin":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Anda tidak memiliki izin untuk mengubah role.",
+            )
+
+    # Validasi unik email dibandingkan terhadap target_user.email
+    if "email" in update_data and update_data["email"] != target_user.email:
         existing_email = db.query(User).filter(User.email == update_data["email"]).first()
         if existing_email:
-            raise HTTPException(status_code=400, detail="Email sudah terdaftar oleh pengguna lain.")
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Email sudah terdaftar oleh pengguna lain.",
+            )
 
-    # Validasi unik name jika name ingin diubah
-    # if "name" in update_data and update_data["name"] != current_user.name:
-    #     existing_name = db.query(User).filter(User.name == update_data["name"]).first()
-    #     if existing_name:
-    #         raise HTTPException(status_code=400, detail="name sudah digunakan oleh pengguna lain.")
-
-    # Terapkan perubahan secara dinamis
     for key, val in update_data.items():
-        setattr(current_user, key, val)
+        setattr(target_user, key, val)
 
     db.commit()
-    db.refresh(current_user)
-    return current_user
+    db.refresh(target_user)
+    return target_user
 
 
 @router.patch("/me/password", status_code=status.HTTP_200_OK)
 def change_password(
     payload: ChangePassword,
+    user_id: Optional[UUID] = None,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(get_current_user),
 ):
     """
-    Endpoint khusus untuk mengganti password user dengan memverifikasi password lama.
+    Mengganti password sendiri (wajib old_password), atau mereset password user lain jika role admin (tanpa old_password).
     """
-    # 1. Gunakan current_user.password_hash (sesuai model User di auth.py)
-    if not verify_password(payload.old_password, current_user.password_hash):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Password lama salah."
-        )
+    target_user, is_admin_override = _resolve_target_user(db, current_user, user_id)
 
-    # 2. Gunakan fungsi hash_password() dan simpan ke kolom password_hash
-    current_user.password_hash = hash_password(payload.new_password)
-    
+    # Verifikasi old_password hanya wajib jika user mengubah passwordnya sendiri
+    if not is_admin_override:
+        if not payload.old_password or not verify_password(payload.old_password, target_user.password_hash):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Password lama salah.",
+            )
+
+    target_user.password_hash = hash_password(payload.new_password)
     db.commit()
 
     return {
         "status": "success",
-        "message": "Password berhasil diubah"
+        "message": "Password berhasil diubah",
     }
 
 PROFILE_UPLOAD_DIR = "uploads/profiles"

@@ -32,7 +32,7 @@ class UserResponse(BaseModel):
         from_attributes = True
 
 class ChangePassword(BaseModel):
-    old_password: str
+    old_password: Optional[str] = None
     new_password: str
 
 class PaginatedUserResponse(BaseModel):
