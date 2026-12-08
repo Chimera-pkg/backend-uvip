@@ -30,6 +30,8 @@ origins = [
     "http://80.241.214.39:3000",
     "http://admin.urbanlens.id",
     "https://admin.urbanlens.id",
+    "http://app.urbanlens.id",
+    "https://app.urbanlens.id",
 ]
 
 # cors middleware
