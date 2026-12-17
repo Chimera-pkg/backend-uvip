@@ -532,7 +532,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 UPLOAD_DIR = "uploads/photos"
 # LOCAL_BASE_URL = "http://127.0.0.1:8000"
 LOCAL_BASE_URL = "http://80.241.214.39"
-AI_BASE_URL = "https://auctions-chemicals-latitude-typing.trycloudflare.com"
+AI_BASE_URL = "https://march-hamburg-buyers-laundry.trycloudflare.com/"
 IMG_W, IMG_H = 90, 90
 
 

@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from jose import JWTError, jwt
 
 from app.db.database import get_db
-from app.db.models import User
+from app.db.models import User, Project
 from app.schemas.auth import UserRegister, UserLogin, TokenResponse
 from app.schemas.user import UserResponse
 from app.core.security import hash_password, verify_password, create_access_token
@@ -27,6 +27,16 @@ def register(user_data: UserRegister, db: Session = Depends(get_db)):
         role=user_data.role
     )
     db.add(new_user)
+    db.flush()  # generate new_user.id tanpa commit dulu
+
+    default_project = Project(
+        name="Untitled",
+        location="",
+        description="",
+        created_by=new_user.id,
+    )
+    db.add(default_project)
+
     db.commit()
     db.refresh(new_user)
     return new_user

@@ -25,7 +25,7 @@ async def process_photo_with_ai_task(photo_id: UUID, file_path: str, project_id:
 
         # 2. Panggil API AI
         # ai_url = "http://80.241.214.39:8002/ai/process"
-        ai_url = "https://auctions-chemicals-latitude-typing.trycloudflare.com/ai/process"
+        ai_url = "https://march-hamburg-buyers-laundry.trycloudflare.com//ai/process"
         
         async with httpx.AsyncClient(timeout=120.0) as client: # Timeout 2 menit untuk proses AI
             with open(file_path, "rb") as f:
@@ -91,7 +91,7 @@ async def process_photo_with_ai_task(photo_id: UUID, file_path: str, project_id:
 
         # tambahan advise
         try:
-            llm_advice_url = "https://auctions-chemicals-latitude-typing.trycloudflare.com/llm/advise"
+            llm_advice_url = "https://march-hamburg-buyers-laundry.trycloudflare.com//llm/advise"
             
             # Menyesuaikan struktur form-data sesuai referensi gambar Postman kamu
             async with httpx.AsyncClient(timeout=90.0) as client:
@@ -115,7 +115,7 @@ async def process_photo_with_ai_task(photo_id: UUID, file_path: str, project_id:
 
         # 6. Tambahan Hit API BARU: /llm/generate
         try:
-            llm_generate_url = "https://auctions-chemicals-latitude-typing.trycloudflare.com/llm/generate"
+            llm_generate_url = "https://march-hamburg-buyers-laundry.trycloudflare.com//llm/generate"
             
             # Mengambil nilai dari kolom hasil segmentasi (result_url dan original_image_url)
             generate_payload = {
@@ -177,7 +177,7 @@ async def process_photo_with_ai_task(photo_id: UUID, file_path: str, project_id:
             display_photo_id = photo.original_filename or str(photo_id)
 
             if generated_path and photo_path:
-                llm_infographic_url = "https://auctions-chemicals-latitude-typing.trycloudflare.com/llm/infographic"
+                llm_infographic_url = "https://march-hamburg-buyers-laundry.trycloudflare.com//llm/infographic"
                 infographic_payload = {
                     "photo_id": display_photo_id,
                     "city": city_val,
@@ -238,7 +238,7 @@ async def process_video_with_ai_task(video_id: UUID, file_path: str):
         db.commit()
 
         # ai_post_url = "http://80.241.214.39:8002/ai/process-video"
-        ai_post_url = "https://auctions-chemicals-latitude-typing.trycloudflare.com/ai/process-video"
+        ai_post_url = "https://march-hamburg-buyers-laundry.trycloudflare.com//ai/process-video"
         
         # 2. POST Video ke AI
         # Menggunakan timeout yang agak panjang untuk antisipasi upload file besar ke server AI
@@ -263,7 +263,7 @@ async def process_video_with_ai_task(video_id: UUID, file_path: str):
 
             # 3. Polling API Result (Mengecek setiap 30 detik)
             # ai_result_url = f"http://80.241.214.39:8002/ai/process-video/result/{task_id}"
-            ai_result_url = f"https://auctions-chemicals-latitude-typing.trycloudflare.com/ai/process-video/result/{task_id}"
+            ai_result_url = f"https://march-hamburg-buyers-laundry.trycloudflare.com//ai/process-video/result/{task_id}"
             
             while True:
                 result_response = await client.get(ai_result_url, timeout=30.0)
